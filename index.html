@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>溫馨療癒搓湯圓小遊戲</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Cute Rounded Font -->
+    <link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        .cute-font {
+            font-family: 'ZCOOL KuaiLe', cursive;
+        }
+        /* 溫馨日式木紋背景紋理模擬 */
+        .wood-bg {
+            background-color: #dcb893;
+            background-image: 
+                radial-gradient(circle at 50% 50%, rgba(255,255,255,0.2) 0%, transparent 80%),
+                repeating-linear-gradient(45deg, rgba(160, 100, 50, 0.05) 0, rgba(160, 100, 50, 0.05) 2px, transparent 0, transparent 50px);
+        }
+        /* 榻榻米質感 */
+        .tatami-bg {
+            background-color: #f4ebd0;
+            background-image: linear-gradient(0deg, rgba(180,160,110,0.15) 1px, transparent 1px),
+                              linear-gradient(90deg, rgba(180,160,110,0.15) 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+        /* 柔和陰影 */
+        .soft-shadow {
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+        }
+        .clay-shadow {
+            box-shadow: inset 0 -8px 12px rgba(0,0,0,0.15), inset 0 6px 10px rgba(255,255,255,0.4), 0 10px 20px rgba(0,0,0,0.12);
+        }
+        /* 蒸氣動畫 */
+        @keyframes steam {
+            0% { transform: translateY(0) scale(1); opacity: 0; }
+            50% { opacity: 0.6; }
+            100% { transform: translateY(-40px) scale(1.5); opacity: 0; }
+        }
+        .steam-particle {
+            animation: steam 2.5s infinite ease-out;
+        }
+        /* 彈跳動畫 */
+        @keyframes bounce-gentle {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+        .animate-bounce-gentle {
+            animation: bounce-gentle 2s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="wood-bg min-h-screen flex flex-col items-center justify-between text-amber-900 overflow-x-hidden p-3 md:p-6">
+
+    <!-- 頂部標題與按鈕列 -->
+    <header class="w-full max-w-4xl flex flex-col sm:flex-row items-center justify-between bg-white/80 backdrop-blur-md px-6 py-3 rounded-2xl soft-shadow mb-4 gap-3">
+        <div class="flex items-center gap-3">
+            <span class="text-3xl">🍡</span>
+            <h1 class="cute-font text-2xl sm:text-3xl text-amber-800 font-bold tracking-wide">療癒小圓圓手作坊</h1>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap justify-center">
+            <button id="soundToggleBtn" onclick="toggleSound()" class="bg-amber-100 hover:bg-amber-200 active:scale-95 px-3.5 py-2 rounded-xl text-sm font-medium transition flex items-center gap-1.5 shadow-sm">
+                <span>🔊</span> <span id="soundText">音效：開</span>
+            </button>
+            <button onclick="switchTab('workshop')" id="navWorkshop" class="bg-amber-500 text-white px-4 py-2 rounded-xl text-sm font-bold shadow-md transition active:scale-95">搓湯圓坊</button>
+            <button onclick="switchTab('bowl')" id="navBowl" class="bg-amber-100 hover:bg-amber-200 px-4 py-2 rounded-xl text-sm font-medium transition active:scale-95">熱湯碗公</button>
+            <button onclick="openModal('codexModal')" class="bg-amber-100 hover:bg-amber-200 px-4 py-2 rounded-xl text-sm font-medium transition active:scale-95 flex items-center gap-1">
+                <span>📖</span> 圖鑑 (<span id="unlockedCount">0</span>/12)
+            </button>
+        </div>
+    </header>
+
+    <!-- 主要內容區 -->
+    <main class="w-full max-w-4xl flex-1 flex flex-col items-center justify-center relative">
+
+        <!-- 區塊一：搓湯圓工坊 (Workshop) -->
+        <div id="workshopSection" class="w-full flex flex-col items-center">
+            <!-- 提示橫幅 -->
+            <div id="instructionBanner" class="bg-amber-50/90 border border-amber-200/60 px-5 py-2.5 rounded-2xl text-center text-sm md:text-base font-medium soft-shadow mb-4 transition-all">
+                ✨ 請先下方選擇喜愛的口味，再點擊砧板拿出一塊麵團！
+            </div>
+
+            <!-- 口味選擇列 -->
+            <div class="flex items-center gap-2 sm:gap-3 mb-4 overflow-x-auto max-w-full py-2 px-1">
+                <button onclick="selectFlavor('white', '#fffdfa', '#原味白', '香甜Q彈的原味')" class="flavor-btn flex flex-col items-center p-2 rounded-2xl bg-white/90 border-2 border-amber-300 transition hover:scale-105 active:scale-95 shadow-sm min-w-[70px]" data-flavor="white">
+                    <div class="w-8 h-8 rounded-full bg-[#fffdfa] border border-amber-200 shadow-inner mb-1"></div>
+                    <span class="text-xs font-bold">原味白</span>
+                </button>
+                <button onclick="selectFlavor('matcha', '#a8d5ba', '#抹茶綠', '清香微苦的抹茶')" class="flavor-btn flex flex-col items-center p-2 rounded-2xl bg-white/70 border-2 border-transparent transition hover:scale-105 active:scale-95 shadow-sm min-w-[70px]" data-flavor="matcha">
+                    <div class="w-8 h-8 rounded-full bg-[#a8d5ba] border border-amber-200 shadow-inner mb-1"></div>
+                    <span class="text-xs font-bold">抹茶綠</span>
+                </button>
+                <button onclick="selectFlavor('strawberry', '#ffb3ba', '#草莓粉', '酸甜戀愛草莓')" class="flavor-btn flex flex-col items-center p-2 rounded-2xl bg-white/70 border-2 border-transparent transition hover:scale-105 active:scale-95 shadow-sm min-w-[70px]" data-flavor="strawberry">
+                    <div class="w-8 h-8 rounded-full bg-[#ffb3ba] border border-amber-200 shadow-inner mb-1"></div>
+                    <span class="text-xs font-bold">草莓粉</span>
+                </button>
+                <button onclick="selectFlavor('sesame', '#4a403b', '#芝麻黑', '濃郁香醇黑芝麻')" class="flavor-btn flex flex-col items-center p-2 rounded-2xl bg-white/70 border-2 border-transparent transition hover:scale-105 active:scale-95 shadow-sm min-w-[70px]" data-flavor="sesame">
+                    <div class="w-8 h-8 rounded-full bg-[#4a403b] border border-amber-200 shadow-inner mb-1"></div>
+                    <span class="text-xs font-bold">芝麻黑</span>
+                </button>
+                <button onclick="selectFlavor('mango', '#ffdfba', '#芒果黃', '熱帶陽光芒果')" class="flavor-btn flex flex-col items-center p-2 rounded-2xl bg-white/70 border-2 border-transparent transition hover:scale-105 active:scale-95 shadow-sm min-w-[70px]" data-flavor="mango">
+                    <div class="w-8 h-8 rounded-full bg-[#ffdfba] border border-amber-200 shadow-inner mb-1"></div>
+                    <span class="text-xs font-bold">芒果黃</span>
+                </button>
+                <button onclick="selectFlavor('taro', '#d4b2d8', '#紫薯紫', '綿密香甜紫薯')" class="flavor-btn flex flex-col items-center p-2 rounded-2xl bg-white/70 border-2 border-transparent transition hover:scale-105 active:scale-95 shadow-sm min-w-[70px]" data-flavor="taro">
+                    <div class="w-8 h-8 rounded-full bg-[#d4b2d8] border border-amber-200 shadow-inner mb-1"></div>
+                    <span class="text-xs font-bold">紫薯紫</span>
+                </button>
+            </div>
+
+            <!-- 砧板與互動畫布區域 -->
+            <div class="relative w-full max-w-lg aspect-square bg-[#c29b69] rounded-3xl p-6 soft-shadow flex flex-col items-center justify-center border-4 border-[#b08552] tatami-bg overflow-hidden shadow-2xl" id="boardArea">
+                <!-- 木砧板紋理裝飾 -->
+                <div class="absolute inset-4 border-2 border-dashed border-[#a07545]/40 rounded-2xl pointer-events-none"></div>
+
+                <!-- 搓圓進度條 -->
+                <div id="progressWrapper" class="absolute top-5 w-48 bg-white/60 h-4 rounded-full overflow-hidden p-0.5 shadow-inner hidden">
+                    <div id="progressBar" class="bg-amber-500 h-full rounded-full transition-all duration-200 w-0"></div>
+                </div>
+                <div id="progressText" class="absolute top-10 text-xs font-bold text-amber-900/70 hidden">揉圓進度: 0%</div>
+
+                <!-- 互動麵團 / 湯圓本體 -->
+                <div id="dough" class="relative cursor-pointer transition-transform duration-75 flex items-center justify-center" style="width: 140px; height: 140px;" onmousedown="startKnead(event)" ontouchstart="startKnead(event)" onclick="handleDoughClick()">
+                    <!-- 麵團本體樣式動態調整 -->
+                    <div id="doughVisual" class="w-full h-full rounded-full clay-shadow flex items-center justify-center transition-all duration-300 relative select-none" style="background-color: #fffdfa; border-radius: 40% 60% 55% 45% / 50% 40% 60% 50%;">
+                        <!-- 表情容器 -->
+                        <div id="faceContainer" class="absolute flex flex-col items-center justify-center opacity-0 transition-opacity duration-300 pointer-events-none">
+                            <div class="flex gap-4 mb-1">
+                                <span class="text-lg font-bold eye-style">◡</span>
+                                <span class="text-lg font-bold eye-style">◡</span>
+                            </div>
+                            <div class="text-sm font-bold mouth-style">ω</div>
+                            <!-- 腮紅 -->
+                            <div class="absolute w-12 flex justify-between top-5 px-1 opacity-70">
+                                <div class="w-2.5 h-1.5 bg-pink-400 rounded-full"></div>
+                                <div class="w-2.5 h-1.5 bg-pink-400 rounded-full"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 初始放置提示 -->
+                <div id="startHint" class="absolute bottom-8 bg-white/80 px-4 py-2 rounded-full text-xs md:text-sm font-bold shadow-md animate-bounce-gentle pointer-events-none">
+                    👆 點擊或按住滑鼠在上面畫圓揉麵團！
+                </div>
+
+                <!-- 揉好後的動作按鈕 -->
+                <div id="postActionPanel" class="absolute bottom-6 flex gap-3 hidden z-10">
+                    <button onclick="openDecorateModal()" class="bg-pink-500 hover:bg-pink-600 text-white font-bold px-4 py-2.5 rounded-2xl shadow-lg transition active:scale-95 flex items-center gap-1.5 text-sm">
+                        <span>✨</span> 裝飾表情
+                    </button>
+                    <button onclick="throwIntoBowl()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold px-4 py-2.5 rounded-2xl shadow-lg transition active:scale-95 flex items-center gap-1.5 text-sm">
+                        <span>🥣</span> 放入熱湯碗
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 區塊二：熱湯碗公 (Bowl) -->
+        <div id="bowlSection" class="w-full flex flex-col items-center hidden">
+            <div class="bg-amber-50/90 border border-amber-200/60 px-5 py-2.5 rounded-2xl text-center text-sm md:text-base font-medium soft-shadow mb-4">
+                🥣 點擊碗裡的湯圓可以戳它QQ彈跳，或使用湯匙撈起！
+            </div>
+
+            <!-- 碗公容器 -->
+            <div class="relative w-full max-w-lg aspect-square bg-[#b88652] rounded-3xl p-6 soft-shadow flex flex-col items-center justify-center border-4 border-[#966538] tatami-bg overflow-hidden shadow-2xl">
+                
+                <!-- 蒸氣特效 -->
+                <div class="absolute top-10 flex gap-6 pointer-events-none z-20">
+                    <div class="w-3 h-12 bg-white/40 rounded-full blur-[2px] steam-particle"></div>
+                    <div class="w-4 h-16 bg-white/40 rounded-full blur-[2px] steam-particle" style="animation-delay: 0.8s;"></div>
+                    <div class="w-3 h-14 bg-white/40 rounded-full blur-[2px] steam-particle" style="animation-delay: 1.5s;"></div>
+                </div>
+
+                <!-- 陶瓷大碗公 -->
+                <div class="relative w-72 h-72 sm:w-80 sm:h-80 bg-gradient-to-b from-amber-50 to-amber-100 rounded-full shadow-2xl border-8 border-white flex items-center justify-center overflow-hidden" id="soupBowl">
+                    <!-- 糖水液體與配料背景 -->
+                    <div id="soupLiquid" class="absolute inset-3 rounded-full bg-amber-300/40 backdrop-blur-[1px] overflow-hidden flex items-center justify-center transition-colors duration-500">
+                        <!-- 配料裝飾點綴 -->
+                        <div id="toppingLayer" class="absolute inset-0 pointer-events-none"></div>
+                        <!-- 碗裡浮動的湯圓放置處 -->
+                        <div id="bowlTangyuanContainer" class="absolute inset-0 flex flex-wrap items-center justify-center gap-3 p-8 overflow-auto">
+                            <!-- 空碗提示 -->
+                            <div id="emptyBowlHint" class="text-amber-800/60 text-sm font-bold text-center pointer-events-none">
+                                碗裡空空如也～<br>快去「搓湯圓坊」製作香甜湯圓丟進來吧！
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 糖水與配料選擇列 -->
+                <div class="mt-4 flex flex-wrap items-center justify-center gap-2 bg-white/80 p-2.5 rounded-2xl shadow-md w-full max-w-md">
+                    <span class="text-xs font-bold text-amber-900 mr-1">糖水:</span>
+                    <button onclick="setSoup('sugar', 'bg-amber-300/40', '傳統糖水')" class="soup-btn bg-amber-100 px-3 py-1.5 rounded-xl text-xs font-bold active:scale-95 transition border border-amber-300">原味糖水</button>
+                    <button onclick="setSoup('ginger', 'bg-amber-600/40', '溫暖薑汁')" class="soup-btn bg-amber-100 px-3 py-1.5 rounded-xl text-xs font-bold active:scale-95 transition border border-amber-300">香濃薑汁</button>
+                    <button onclick="setSoup('osmanthus', 'bg-yellow-200/50', '桂花蜜糖')" class="soup-btn bg-amber-100 px-3 py-1.5 rounded-xl text-xs font-bold active:scale-95 transition border border-amber-300">桂花蜜糖</button>
+                </div>
+                <div class="mt-2 flex flex-wrap items-center justify-center gap-2">
+                    <button onclick="addTopping('redbean')" class="bg-red-100 hover:bg-red-200 text-red-800 px-3 py-1 rounded-xl text-xs font-bold shadow-sm transition active:scale-95">➕ 紅豆</button>
+                    <button onclick="addTopping('peanut')" class="bg-amber-200 hover:bg-amber-300 text-amber-900 px-3 py-1 rounded-xl text-xs font-bold shadow-sm transition active:scale-95">➕ 花生</button>
+                    <button onclick="addTopping('osmanthusFlower')" class="bg-yellow-100 hover:bg-yellow-200 text-amber-800 px-3 py-1 rounded-xl text-xs font-bold shadow-sm transition active:scale-95">➕ 桂花</button>
+                    <button onclick="clearBowl()" class="bg-gray-200 hover:bg-gray-300 text-gray-700 px-3 py-1 rounded-xl text-xs font-bold shadow-sm transition active:scale-95">🗑️ 清空碗</button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- 底部版權說明 -->
+    <footer class="w-full text-center text-xs text-amber-900/60 py-3 mt-4">
+        ✨ 享受療癒的揉圓手感與QQ音樂，放鬆心情～ 🍡
+    </footer>
+
+    <!-- 視窗彈窗：裝飾表情選擇 -->
+    <div id="decorateModal" class="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 hidden p-4">
+        <div class="bg-white rounded-3xl p-6 max-w-sm w-full soft-shadow flex flex-col items-center border-4 border-amber-200">
+            <h3 class="cute-font text-xl text-amber-800 font-bold mb-3">🎨 為湯圓選擇可愛表情</h3>
+            <div class="grid grid-cols-3 gap-3 w-full mb-4">
+                <button onclick="applyFace('smile', '◡', '◡', 'ω')" class="p-3 bg-amber-50 hover:bg-amber-100 rounded-2xl border border-amber-200 flex flex-col items-center transition active:scale-95">
+                    <span class="text-xl">◡◡</span>
+                    <span class="text-xs font-bold mt-1">微笑</span>
+                </button>
+                <button onclick="applyFace('happy', '≧', '≦', '▽')" class="p-3 bg-amber-50 hover:bg-amber-100 rounded-2xl border border-amber-200 flex flex-col items-center transition active:scale-95">
+                    <span class="text-xl">≧≦</span>
+                    <span class="text-xs font-bold mt-1">開心</span>
+                </button>
+                <button onclick="applyFace('shy', '•', '•', 'ω')" class="p-3 bg-amber-50 hover:bg-amber-100 rounded-2xl border border-amber-200 flex flex-col items-center transition active:scale-95">
+                    <span class="text-xl">•́◡•̀</span>
+                    <span class="text-xs font-bold mt-1">害羞</span>
+                </button>
+                <button onclick="applyFace('star', '★', '★', '▽')" class="p-3 bg-amber-50 hover:bg-amber-100 rounded-2xl border border-amber-200 flex flex-col items-center transition active:scale-95">
+                    <span class="text-xl">★w★</span>
+                    <span class="text-xs font-bold mt-1">星星眼</span>
+                </button>
+                <button onclick="applyFace('sleepy', ' -', '- ', 'ω')" class="p-3 bg-amber-50 hover:bg-amber-100 rounded-2xl border border-amber-200 flex flex-col items-center transition active:scale-95">
+                    <span class="text-xl">-ω-</span>
+                    <span class="text-xs font-bold mt-1">滿足</span>
+                </button>
+                <button onclick="applyFace('none', '', '', '')" class="p-3 bg-gray-50 hover:bg-gray-100 rounded-2xl border border-gray-200 flex flex-col items-center transition active:scale-95">
+                    <span class="text-xl">⚪</span>
+                    <span class="text-xs font-bold mt-1">素面</span>
+                </button>
+            </div>
+            <button onclick="closeModal('decorateModal')" class="w-full bg-amber-500 hover:bg-amber-600 text-white font-bold py-2.5 rounded-xl shadow transition">確定裝飾</button>
+        </div>
+    </div>
+
+    <!-- 視窗彈窗：圖鑑與成就 -->
+    <div id="codexModal" class="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 hidden p-4">
+        <div class="bg-white rounded-3xl p-6 max-w-md w-full soft-shadow flex flex-col items-center border-4 border-amber-200 max-h-[85vh] overflow-y-auto">
+            <h3 class="cute-font text-2xl text-amber-800 font-bold mb-1">📖 湯圓甜點師圖鑑</h3>
+            <p class="text-xs text-amber-900/70 mb-4 text-center">收集不同口味與表情的湯圓來解鎖成就吧！</p>
+            
+            <div id="codexGrid" class="grid grid-cols-3 sm:grid-cols-4 gap-3 w-full mb-6">
+                <!-- 圖鑑項目會由 JS 動態生成 -->
+            </div>
+
+            <button onclick="closeModal('codexModal')" class="w-full bg-amber-500 hover:bg-amber-600 text-white font-bold py-2.5 rounded-xl shadow transition">關閉圖鑑</button>
+        </div>
+    </div>
+
+    <!-- 提示框 / 訊息通知 (取代 alert) -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-amber-900/90 text-white px-5 py-3 rounded-2xl shadow-xl text-sm font-medium transition-all duration-300 opacity-0 pointer-events-none z-50 flex items-center gap-2">
+        <span id="toastIcon">✨</span>
+        <span id="toastMsg">提示訊息</span>
+    </div>
+
+    <!-- 音效與遊戲邏輯 Script -->
+    <script>
+        // --- Web Audio API 療癒音效產生器 ---
+        let audioCtx = null;
+        let soundEnabled = true;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        function playPopSound(freq = 400, type = 'sine', duration = 0.15) {
+            if (!soundEnabled) return;
+            try {
+                initAudio();
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(freq * 1.5, audioCtx.currentTime + duration);
+                
+                gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+                
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch (e) {
+                console.log("Audio play error:", e);
+            }
+        }
+
+        function playSquishSound() {
+            if (!soundEnabled) return;
+            try {
+                initAudio();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+                osc.frequency.linearRampToValueAtTime(280, audioCtx.currentTime + 0.08);
+                
+                gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                gain.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 0.08);
+                
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.08);
+            } catch(e) {}
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('soundText').innerText = soundEnabled ? '音效：開' : '音效：關';
+            showToast(soundEnabled ? '🔊 療癒音效已開啟' : '🔇 音效已關閉', '✨');
+        }
+
+        // --- 遊戲狀態管理 ---
+        let currentFlavor = {
+            id: 'white',
+            color: '#fffdfa',
+            name: '原味白',
+            desc: '香甜Q彈的原味'
+        };
+
+        let doughState = {
+            isReady: false,
+            kneadCount: 0,
+            requiredKneads: 15, // 需要摩擦揉圓的次數
+            shapeIndex: 0,      // 0: 不規則, 1: 稍微圓, 2: 完美圓
+            face: { type: 'none', leftEye: '', rightEye: '', mouth: '' }
+        };
+
+        let isKneading = false;
+        let lastMouseX = 0;
+        let lastMouseY = 0;
+        let accumulatedDistance = 0;
+
+        let bowlTangyuans = [];
+        let codexUnlocked = JSON.parse(localStorage.getItem('tangyuan_codex') || '{}');
+
+        // 初始化圖鑑資料清單 (12種成就：6種口味 x 2種狀態或表情)
+        const codexItems = [
+            { id: 'white_normal', name: '原味白湯圓', flavor: 'white', desc: '純淨樸實的傳統滋味' },
+            { id: 'white_smile', name: '微笑原味湯圓', flavor: 'white', desc: '帶有幸福微笑的原味' },
+            { id: 'matcha_normal', name: '抹茶綠湯圓', flavor: 'matcha', desc: '散發淡淡茶香的翠綠' },
+            { id: 'matcha_happy', name: '開心抹茶湯圓', flavor: 'matcha', desc: '活力十足的抹茶小丸子' },
+            { id: 'strawberry_normal', name: '草莓粉湯圓', flavor: 'strawberry', desc: '少女心爆棚的粉紅滋味' },
+            { id: 'strawberry_shy', name: '害羞草莓湯圓', flavor: 'strawberry', desc: '羞澀可愛的粉嫩小湯圓' },
+            { id: 'sesame_normal', name: '芝麻黑湯圓', flavor: 'sesame', desc: '濃郁香醇的墨黑精靈' },
+            { id: 'sesame_star', name: '星星眼芝麻湯圓', flavor: 'sesame', desc: '眼睛發亮的黑芝麻' },
+            { id: 'mango_normal', name: '芒果黃湯圓', flavor: 'mango', desc: '充滿夏日陽光氣息' },
+            { id: 'mango_sleepy', name: '滿足芒果湯圓', flavor: 'mango', desc: '香甜滿足的黃金小丸子' },
+            { id: 'taro_normal', name: '紫薯紫湯圓', flavor: 'taro', desc: '浪漫優雅的淡紫風情' },
+            { id: 'taro_smile', name: '微笑紫薯湯圓', flavor: 'taro', desc: '綿密香甜的紫薯寶寶' }
+        ];
+
+        // --- 介面切換 ---
+        function switchTab(tab) {
+            const workshopSec = document.getElementById('workshopSection');
+            const bowlSec = document.getElementById('bowlSection');
+            const navWorkshop = document.getElementById('navWorkshop');
+            const navBowl = document.getElementById('navBowl');
+
+            if (tab === 'workshop') {
+                workshopSec.classList.remove('hidden');
+                bowlSec.classList.add('hidden');
+                navWorkshop.className = 'bg-amber-500 text-white px-4 py-2 rounded-xl text-sm font-bold shadow-md transition active:scale-95';
+                navBowl.className = 'bg-amber-100 hover:bg-amber-200 px-4 py-2 rounded-xl text-sm font-medium transition active:scale-95';
+            } else {
+                workshopSec.classList.add('hidden');
+                bowlSec.classList.remove('hidden');
+                navBowl.className = 'bg-amber-500 text-white px-4 py-2 rounded-xl text-sm font-bold shadow-md transition active:scale-95';
+                navWorkshop.className = 'bg-amber-100 hover:bg-amber-200 px-4 py-2 rounded-xl text-sm font-medium transition active:scale-95';
+                renderBowlTangyuans();
+            }
+            playPopSound(500, 'sine', 0.1);
+        }
+
+        // --- 選擇口味 ---
+        function selectFlavor(id, color, name, desc) {
+            currentFlavor = { id, color, name, desc };
+            
+            // 更新按鈕外框
+            document.querySelectorAll('.flavor-btn').forEach(btn => {
+                if (btn.getAttribute('data-flavor') === id) {
+                    btn.classList.add('border-amber-500', 'bg-white');
+                    btn.classList.remove('border-transparent', 'bg-white/70');
+                } else {
+                    btn.classList.remove('border-amber-500', 'bg-white');
+                    btn.classList.add('border-transparent', 'bg-white/70');
+                }
+            });
+
+            // 重置麵團狀態
+            doughState.kneadCount = 0;
+            doughState.isReady = false;
+            doughState.shapeIndex = 0;
+            doughState.face = { type: 'none', leftEye: '', rightEye: '', mouth: '' };
+
+            updateDoughVisual();
+            document.getElementById('startHint').classList.remove('hidden');
+            document.getElementById('progressWrapper').classList.add('hidden');
+            document.getElementById('progressText').classList.add('hidden');
+            document.getElementById('postActionPanel').classList.add('hidden');
+            document.getElementById('instructionBanner').innerText = `✨ 已選擇【${name}】！請在下方麵團上按住並畫圓摩擦來搓圓它～`;
+            
+            playPopSound(600, 'sine', 0.12);
+            showToast(`已選擇 ${name} 麵團`, '🍡');
+        }
+
+        // --- 搓麵團核心邏輯 ---
+        const doughEl = document.getElementById('dough');
+        const doughVisual = document.getElementById('doughVisual');
+
+        function startKnead(e) {
+            isKneading = true;
+            const clientX = e.clientX || (e.touches && e.touches[0].clientX);
+            const clientY = e.clientY || (e.touches && e.touches[0].clientY);
+            lastMouseX = clientX;
+            lastMouseY = clientY;
+            accumulatedDistance = 0;
+
+            if (!doughState.isReady) {
+                document.getElementById('startHint').classList.add('hidden');
+                document.getElementById('progressWrapper').classList.remove('hidden');
+                document.getElementById('progressText').classList.remove('hidden');
+            }
+
+            window.addEventListener('mousemove', onKneadMove);
+            window.addEventListener('touchmove', onKneadMove);
+            window.addEventListener('mouseup', stopKnead);
+            window.addEventListener('touchend', stopKnead);
+        }
+
+        function onKneadMove(e) {
+            if (!isKneading) return;
+            const clientX = e.clientX || (e.touches && e.touches[0].clientX);
+            const clientY = e.clientY || (e.touches && e.touches[0].clientY);
+
+            const dx = clientX - lastMouseX;
+            const dy = clientY - lastMouseY;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+
+            if (dist > 5) {
+                lastMouseX = clientX;
+                lastMouseY = clientY;
+                accumulatedDistance += dist;
+
+                // 播放柔和搓揉音效
+                if (Math.random() < 0.3) {
+                    playSquishSound();
+                }
+
+                // 麵團 Q 彈形變
+                const scaleX = 1 + (Math.random() * 0.1 - 0.05);
+                const scaleY = 1 - (Math.random() * 0.1 - 0.05);
+                doughEl.style.transform = `scale(${scaleX}, ${scaleY}) rotate(${dx * 0.5}deg)`;
+
+                // 累積揉圓進度
+                if (!doughState.isReady) {
+                    doughState.kneadCount += dist * 0.15;
+                    let progress = Math.min(100, Math.floor((doughState.kneadCount / doughState.requiredKneads) * 100));
+                    
+                    document.getElementById('progressBar').style.width = progress + '%';
+                    document.getElementById('progressText').innerText = `揉圓進度: ${progress}%`;
+
+                    // 階段外形改變
+                    if (progress > 30 && doughState.shapeIndex === 0) {
+                        doughState.shapeIndex = 1;
+                        updateDoughVisual();
+                    } else if (progress >= 100 && !doughState.isReady) {
+                        doughState.isReady = true;
+                        doughState.shapeIndex = 2;
+                        updateDoughVisual();
+                        onDoughCompleted();
+                    }
+                }
+            }
+        }
+
+        function stopKnead() {
+            isKneading = false;
+            doughEl.style.transform = 'scale(1, 1) rotate(0deg)';
+            window.removeEventListener('mousemove', onKneadMove);
+            window.removeEventListener('touchmove', onKneadMove);
+            window.removeEventListener('mouseup', stopKnead);
+            window.removeEventListener('touchend', stopKnead);
+        }
+
+        function handleDoughClick() {
+            if (doughState.isReady) {
+                // 點擊已經揉好的湯圓會Q彈跳動
+                playPopSound(550, 'sine', 0.15);
+                doughEl.style.transform = 'scale(1.15, 0.85)';
+                setTimeout(() => {
+                    doughEl.style.transform = 'scale(0.9, 1.1)';
+                }, 100);
+                setTimeout(() => {
+                    doughEl.style.transform = 'scale(1, 1)';
+                }, 200);
+            }
+        }
+
+        function updateDoughVisual() {
+            doughVisual.style.backgroundColor = currentFlavor.color;
+            
+            if (doughState.shapeIndex === 0) {
+                // 不規則麵團
+                doughVisual.style.borderRadius = '40% 60% 55% 45% / 50% 40% 60% 50%';
+            } else if (doughState.shapeIndex === 1) {
+                // 漸漸變圓
+                doughVisual.style.borderRadius = '45% 55% 48% 52% / 52% 48% 55% 45%';
+            } else {
+                // 完美圓形
+                doughVisual.style.borderRadius = '50%';
+            }
+
+            // 表情顯示與否
+            const faceContainer = document.getElementById('faceContainer');
+            if (doughState.isReady) {
+                faceContainer.style.opacity = '1';
+                const eyes = faceContainer.querySelectorAll('.eye-style');
+                const mouth = faceContainer.querySelector('.mouth-style');
+                if (doughState.face.type !== 'none') {
+                    eyes[0].innerText = doughState.face.leftEye;
+                    eyes[1].innerText = doughState.face.rightEye;
+                    mouth.innerText = doughState.face.mouth;
+                } else {
+                    eyes[0].innerText = '◡';
+                    eyes[1].innerText = '◡';
+                    mouth.innerText = 'ω';
+                }
+            } else {
+                faceContainer.style.opacity = '0';
+            }
+        }
+
+        function onDoughCompleted() {
+            playPopSound(800, 'sine', 0.25);
+            document.getElementById('progressText').innerText = '🎉 完美揉圓成功！';
+            document.getElementById('instructionBanner').innerText = `✨ 太棒了！一顆完美的【${currentFlavor.name}】湯圓誕生！趕快裝飾或放入熱湯碗吧！`;
+            document.getElementById('postActionPanel').classList.remove('hidden');
+            
+            // 解鎖基礎圖鑑
+            unlockCodex(currentFlavor.id + '_normal');
+            showToast('✨ 成功揉出一顆完美湯圓！', '🎉');
+        }
+
+        // --- 表情裝飾功能 ---
+        function openDecorateModal() {
+            openModal('decorateModal');
+            playPopSound(450, 'sine', 0.1);
+        }
+
+        function applyFace(type, leftEye, rightEye, mouth) {
+            doughState.face = { type, leftEye, rightEye, mouth };
+            updateDoughVisual();
+            closeModal('decorateModal');
+            
+            if (type !== 'none') {
+                unlockCodex(currentFlavor.id + '_' + (type === 'smile' ? 'smile' : type === 'happy' ? 'happy' : type === 'shy' ? 'shy' : type === 'star' ? 'star' : 'normal'));
+            }
+            playPopSound(700, 'sine', 0.15);
+            showToast('✨ 湯圓表情裝飾完成！', '🎨');
+        }
+
+        // --- 放入熱湯碗 ---
+        function throwIntoBowl() {
+            playPopSound(650, 'sine', 0.2);
+            
+            // 將湯圓加入碗公清單
+            bowlTangyuans.push({
+                id: Date.now(),
+                flavor: currentFlavor.id,
+                color: currentFlavor.color,
+                name: currentFlavor.name,
+                face: { ...doughState.face },
+                x: Math.random() * 120 - 60,
+                y: Math.random() * 120 - 60
+            });
+
+            showToast(`🥣 成功將【${currentFlavor.name}】放入熱湯碗！`, '✨');
+            
+            // 重置砧板準備做下一顆
+            selectFlavor(currentFlavor.id, currentFlavor.color, currentFlavor.name, currentFlavor.desc);
+            switchTab('bowl');
+        }
+
+        // --- 碗公互動與配料邏輯 ---
+        let currentSoup = { type: 'sugar', bgClass: 'bg-amber-300/40', name: '傳統糖水' };
+        let bowlToppings = [];
+
+        function setSoup(type, bgClass, name) {
+            currentSoup = { type, bgClass, name };
+            const soupLiquid = document.getElementById('soupLiquid');
+            soupLiquid.className = `absolute inset-3 rounded-full ${bgClass} backdrop-blur-[1px] overflow-hidden flex items-center justify-center transition-colors duration-500`;
+            playPopSound(500, 'sine', 0.1);
+            showToast(`已切換為 ${name}`, '🥣');
+        }
+
+        function addTopping(toppingType) {
+            bowlToppings.push(toppingType);
+            renderBowlTangyuans();
+            playPopSound(600, 'sine', 0.12);
+            showToast('✨ 已加入美味配料！', '🫘');
+        }
+
+        function clearBowl() {
+            bowlTangyuans = [];
+            bowlToppings = [];
+            renderBowlTangyuans();
+            playPopSound(300, 'sine', 0.15);
+            showToast('🗑️ 碗公已清空', '✨');
+        }
+
+        function renderBowlTangyuans() {
+            const container = document.getElementById('bowlTangyuanContainer');
+            const emptyHint = document.getElementById('emptyBowlHint');
+            const toppingLayer = document.getElementById('toppingLayer');
+
+            // 渲染配料點綴
+            let toppingHTML = '';
+            bowlToppings.forEach((t, index) => {
+                const randomX = (index * 25) % 240 + 20;
+                const randomY = (index * 35) % 240 + 20;
+                if (t === 'redbean') {
+                    toppingHTML += `<div class="absolute w-3 h-2 bg-red-700 rounded-full shadow-sm" style="left: ${randomX}px; top: ${randomY}px; transform: rotate(${index * 45}deg);"></div>`;
+                } else if (t === 'peanut') {
+                    toppingHTML += `<div class="absolute w-2.5 h-2.5 bg-amber-700 rounded-full shadow-sm" style="left: ${randomX}px; top: ${randomY}px;"></div>`;
+                } else if (t === 'osmanthusFlower') {
+                    toppingHTML += `<div class="absolute text-xs" style="left: ${randomX}px; top: ${randomY}px;">🌼</div>`;
+                }
+            });
+            toppingLayer.innerHTML = toppingHTML;
+
+            if (bowlTangyuans.length === 0) {
+                container.innerHTML = `<div id="emptyBowlHint" class="text-amber-900/60 text-sm font-bold text-center pointer-events-none">碗裡空空如也～<br>快去「搓湯圓坊」製作香甜湯圓丟進來吧！</div>`;
+                return;
+            }
+
+            container.innerHTML = '';
+            bowlTangyuans.forEach((ty, idx) => {
+                const tyEl = document.createElement('div');
+                tyEl.className = 'w-14 h-14 rounded-full clay-shadow flex items-center justify-center cursor-pointer transition-transform duration-150 hover:scale-110 active:scale-90 relative';
+                tyEl.style.backgroundColor = ty.color;
+                tyEl.style.borderRadius = '50%';
+                
+                // 表情
+                let faceHTML = '';
+                if (ty.face.type && ty.face.type !== 'none') {
+                    faceHTML = `
+                        <div class="absolute flex flex-col items-center justify-center pointer-events-none">
+                            <div class="flex gap-2 text-xs font-bold text-amber-900"><span>${ty.face.leftEye}</span><span>${ty.face.rightEye}</span></div>
+                            <div class="text-[10px] font-bold text-amber-900">${ty.face.mouth}</div>
+                        </div>
+                    `;
+                } else {
+                    faceHTML = `
+                        <div class="absolute flex flex-col items-center justify-center pointer-events-none">
+                            <div class="flex gap-2 text-xs font-bold text-amber-900"><span>◡</span><span>◡</span></div>
+                            <div class="text-[10px] font-bold text-amber-900">ω</div>
+                        </div>
+                    `;
+                }
+                tyEl.innerHTML = faceHTML;
+
+                // 點擊碗裡的湯圓會Q彈叫出聲音並浮動
+                tyEl.onclick = () => {
+                    playPopSound(700 + idx * 50, 'sine', 0.15);
+                    tyEl.style.transform = 'scale(1.25) translateY(-6px)';
+                    setTimeout(() => {
+                        tyEl.style.transform = 'scale(1) translateY(0)';
+                    }, 200);
+                    showToast(`戳了戳【${ty.name}】，好Q彈呀！`, '🥣');
+                };
+
+                container.appendChild(tyEl);
+            });
+        }
+
+        // --- 成就與圖鑑系統 ---
+        function unlockCodex(itemId) {
+            if (!codexUnlocked[itemId]) {
+                codexUnlocked[itemId] = true;
+                localStorage.setItem('tangyuan_codex', JSON.stringify(codexUnlocked));
+                updateCodexUI();
+                showToast('🏆 解鎖新圖鑑成就！', '📖');
+            }
+        }
+
+        function updateCodexUI() {
+            const grid = document.getElementById('codexGrid');
+            const unlockedCountEl = document.getElementById('unlockedCount');
+            
+            let unlockedTotal = 0;
+            grid.innerHTML = '';
+
+            codexItems.forEach(item => {
+                const isUnlocked = codexUnlocked[item.id];
+                if (isUnlocked) unlockedTotal++;
+
+                const card = document.createElement('div');
+                card.className = `p-3 rounded-2xl border-2 flex flex-col items-center text-center transition ${isUnlocked ? 'bg-amber-50/80 border-amber-300 shadow-sm' : 'bg-gray-100 border-gray-200 opacity-60'}`;
+                
+                card.innerHTML = `
+                    <div class="w-10 h-10 rounded-full mb-1 flex items-center justify-center shadow-inner" style="background-color: ${getFlavorColorHex(item.flavor)};">
+                        <span class="text-xs">${isUnlocked ? '🍡' : '❓'}</span>
+                    </div>
+                    <span class="text-xs font-bold text-amber-900 truncate w-full">${isUnlocked ? item.name : '未解鎖'}</span>
+                    <span class="text-[10px] text-amber-900/60 mt-0.5">${isUnlocked ? item.desc : '???'}</span>
+                `;
+                grid.appendChild(card);
+            });
+
+            unlockedCountEl.innerText = unlockedTotal;
+        }
+
+        function getFlavorColorHex(flavorId) {
+            switch(flavorId) {
+                case 'white': return '#fffdfa';
+                case 'matcha': return '#a8d5ba';
+                case 'strawberry': return '#ffb3ba';
+                case 'sesame': return '#4a403b';
+                case 'mango': return '#ffdfba';
+                case 'taro': return '#d4b2d8';
+                default: return '#ffffff';
+            }
+        }
+
+        // --- 彈窗通用控制 ---
+        function openModal(modalId) {
+            document.getElementById(modalId).classList.remove('hidden');
+            if (modalId === 'codexModal') {
+                updateCodexUI();
+            }
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.add('hidden');
+        }
+
+        // --- 吐司提示訊息 ---
+        function showToast(msg, icon = '✨') {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMsg').innerText = msg;
+            document.getElementById('toastIcon').innerText = icon;
+            toast.classList.remove('opacity-0', 'pointer-events-none');
+            toast.classList.add('opacity-100');
+
+            setTimeout(() => {
+                toast.classList.remove('opacity-100');
+                toast.classList.add('opacity-0', 'pointer-events-none');
+            }, 2500);
+        }
+
+        // 初始載入更新圖鑑計數
+        updateCodexUI();
+    </script>
+</body>
+</html>
